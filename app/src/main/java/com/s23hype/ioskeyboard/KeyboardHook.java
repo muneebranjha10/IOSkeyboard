@@ -1,6 +1,9 @@
 package com.s23hype.ioskeyboard;
 
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.inputmethodservice.InputMethodService;
 import android.text.InputType;
 import android.view.MotionEvent;
@@ -19,6 +22,9 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
  private WeakReference<View> active=new WeakReference<>(null);
  private boolean secure=true;
  private boolean reported=false;
+ private Drawable slabOriginal;
+ private Drawable slab;
+ private WeakReference<View> slabView=new WeakReference<>(null);
 
  @Override public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lp) {
   if (!"com.samsung.android.honeyboard".equals(lp.packageName) || !lp.packageName.equals(lp.processName)) return;
@@ -26,10 +32,10 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    Class<?> svc=XposedHelpers.findClass("com.samsung.android.honeyboard.service.HoneyBoardService",lp.classLoader);
    Class<?> binding=XposedHelpers.findClass("com.samsung.android.honeyboard.textboard.databinding.KeyViewBindingImpl",lp.classLoader);
    XposedHelpers.findAndHookMethod(svc,"onCreateInputView",new XC_MethodHook(){
-    @Override protected void afterHookedMethod(MethodHookParam p){ if(p.getResult() instanceof View v) root=new WeakReference<>(v); }
+    @Override protected void afterHookedMethod(MethodHookParam p){ if(p.getResult() instanceof View v) setRoot(v); }
    });
    XposedHelpers.findAndHookMethod(svc,"setInputView",View.class,new XC_MethodHook(){
-    @Override protected void afterHookedMethod(MethodHookParam p){ if(p.args[0] instanceof View v) root=new WeakReference<>(v); }
+    @Override protected void afterHookedMethod(MethodHookParam p){ if(p.args[0] instanceof View v) setRoot(v); }
    });
    XposedHelpers.findAndHookMethod(svc,"onStartInputView",EditorInfo.class,boolean.class,new XC_MethodHook(){
     @Override protected void beforeHookedMethod(MethodHookParam p){
@@ -37,7 +43,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
      if(secure) restore();
     }
     @Override protected void afterHookedMethod(MethodHookParam p){
-     if(!secure) for(View v:new ArrayList<>(keys.keySet())) if(v!=null) style(v);
+     if(!secure) { applySlab(); for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) style(v); }
     }
    });
    XposedHelpers.findAndHookMethod(svc,"onFinishInputView",boolean.class,new XC_MethodHook(){
@@ -46,7 +52,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    XposedHelpers.findAndHookMethod(binding,"executeBindings",new XC_MethodHook(){
     @Override protected void afterHookedMethod(MethodHookParam p){
      try {
-      Object result=XposedHelpers.callMethod(p.thisObject,"getRoot");
+      Object result=XposedHelpers.getObjectField(p.thisObject,"keyView");
       if(result instanceof View v){
        if(!secure) style(v);
        else if(!keys.containsKey(v)) keys.put(v,null);
@@ -64,6 +70,29 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
   } catch(Throwable t){ report(t); }
  }
 
+ private void setRoot(View v){
+  if(v!=root.get()) {restoreSlab(); root=new WeakReference<>(v);}
+  if(!secure) applySlab();
+ }
+ private void applySlab(){
+  View v=root.get(); if(v==null || v.getBackground()==slab && slab!=null) return;
+  restoreSlab();
+  float dp=v.getResources().getDisplayMetrics().density;
+  boolean dark=(v.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+  GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,dark?new int[]{0xff262626,0xff1d1d1d}:new int[]{0xffe6e7ea,0xffd5d7dc});
+  d.setCornerRadius(24*dp); d.setStroke(Math.max(1,(int)(dp*.6f)),dark?0xff393939:0xfff0f0f0);
+  slabOriginal=v.getBackground();slab=d;slabView=new WeakReference<>(v);
+  setBackgroundPreservingPadding(v,d);
+ }
+ private void restoreSlab(){
+  View v=slabView.get();
+  if(v!=null && v.getBackground()==slab) setBackgroundPreservingPadding(v,slabOriginal);
+  slab=null;slabOriginal=null;slabView.clear();
+ }
+ private void setBackgroundPreservingPadding(View v,Drawable d){
+  int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
+  v.setBackground(d);v.setPadding(l,t,r,b);
+ }
  private boolean isSecure(EditorInfo e){
   if(e==null) return true;
   int type=e.inputType, cls=type&InputType.TYPE_MASK_CLASS, var=type&InputType.TYPE_MASK_VARIATION;
@@ -81,7 +110,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
   v.setBackground(g); v.setPadding(l,t,r,b); keys.put(v,g);
  }
  private void restore(){
-  clearPress();
+  clearPress(); restoreSlab();
   for(View v:new ArrayList<>(keys.keySet())){
    if(v==null) continue;
    if(v.getBackground() instanceof GlassKey g){
@@ -111,8 +140,8 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    v.getLocationInWindow(pos);
    float dx=cx-pos[0],dy=cy-pos[1];
    float dist=(float)Math.hypot(dx-v.getWidth()/2f,dy-v.getHeight()/2f);
-   float range=Math.max(hit.getHeight(),hit.getWidth())*1.6f;
-   if(v==hit)g.animate(1,dx,dy); else if(dist<range)g.animate(0.35f*(1-dist/range),dx,dy);
+   float range=Math.max(hit.getHeight(),Math.min(hit.getWidth(),hit.getHeight()*1.8f))*1.65f;
+   if(v==hit)g.animate(1,dx,dy); else if(dist<range)g.animate(0.65f*(1-dist/range),dx,dy);
   }
  }
  private void clearPress(){

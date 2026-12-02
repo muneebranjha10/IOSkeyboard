@@ -13,6 +13,9 @@ final class GlassKey extends Drawable {
  private final boolean dark;
  private final float density;
  private float intensity=0,target=0,cx,cy;
+ private int alpha=255;
+ private ColorFilter colorFilter;
+ private final Path outline=new Path();
  private ValueAnimator animator;
  GlassKey(View v, Drawable original){
   this.original=original;density=v.getResources().getDisplayMetrics().density;
@@ -20,30 +23,31 @@ final class GlassKey extends Drawable {
  }
  void animate(float to,float x,float y){
   if(animator!=null)animator.cancel();target=to;cx=x;cy=y;
-  animator=ValueAnimator.ofFloat(intensity,to);animator.setDuration(to>0?110:220);
-  animator.setInterpolator(new OvershootInterpolator(to>0?0.65f:1.15f));
+  animator=ValueAnimator.ofFloat(intensity,to);animator.setDuration(to>0?95:240);
+  animator.setInterpolator(new OvershootInterpolator(to>0?0.7f:1.1f));
   animator.addUpdateListener(a->{intensity=(float)a.getAnimatedValue();invalidateSelf();});animator.start();
  }
  void release(){if(target!=0)animate(0,cx,cy);}
  @Override public void draw(Canvas canvas){
   Rect b=getBounds();if(b.isEmpty())return;
-  float t=Math.max(0,Math.min(1,intensity)),inset=density*(0.6f+0.9f*t);
+  int layer=alpha==255?canvas.save():canvas.saveLayerAlpha(b.left,b.top,b.right,b.bottom,alpha);p.setColorFilter(colorFilter);
+  float t=Math.max(0,Math.min(1,intensity)),inset=density*(1.15f+0.7f*t);
   rect.set(b.left+inset,b.top+inset,b.right-inset,b.bottom-inset);
-  if(rect.isEmpty())return;
-  float radius=Math.min(rect.width(),rect.height())*.26f;
+  if(rect.isEmpty()){canvas.restoreToCount(layer);return;}
+  float radius=Math.min(rect.width(),rect.height())*.29f;
   p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);
-  p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,dark?new int[]{0xff606064,0xff48484c,0xff505054}:new int[]{0xfffafafa,0xffd9dce1,0xffe6e8ed},new float[]{0,.58f,1},Shader.TileMode.CLAMP));
+  p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,dark?new int[]{0xff555555,0xff494949,0xff505050}:new int[]{0xfffafafa,0xffe4e6eb,0xffe8e9ed},new float[]{0,.58f,1},Shader.TileMode.CLAMP));
   canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);
   if(t>0.001f){
-   int a=Math.min(235,(int)(235*t));
-   p.setShader(new RadialGradient(b.left+cx,b.top+cy,Math.max(rect.width(),rect.height())*1.25f,new int[]{Color.argb(a,0,145,255),Color.argb(a/2,0,110,255),0x000080ff},new float[]{0,.55f,1},Shader.TileMode.CLAMP));
+   int a=Math.min(255,(int)(255*t));
+   p.setShader(new RadialGradient(b.left+cx,b.top+cy,Math.max(rect.width(),rect.height())*1.25f,new int[]{Color.argb(a,0,145,255),Color.argb((int)(a*.72f),0,125,255),0x000080ff},new float[]{0,.55f,1},Shader.TileMode.CLAMP));
    canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);
   }
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,density*.55f));p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,0x65ffffff,0x26ffffff,Shader.TileMode.CLAMP));
-  canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
+  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,density*.65f));p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,0x58ffffff,0x45ffffff,Shader.TileMode.CLAMP));
+  canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);p.setStyle(Paint.Style.FILL);canvas.restoreToCount(layer);
  }
- @Override public void setAlpha(int a){ }
- @Override public void setColorFilter(ColorFilter f){ }
+ @Override public void setAlpha(int a){ alpha=a;invalidateSelf(); }
+ @Override public void setColorFilter(ColorFilter f){ colorFilter=f;invalidateSelf(); }
  @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
  @Override public boolean isStateful(){return true;}
  @Override protected boolean onStateChange(int[] states){
