@@ -6,3 +6,6 @@ Disable v0.3 in LSPosed and restart to recover Samsung Keyboard. Install v0.4 (u
 
 ## Limitations
 Root cause of v0.3 visibility issue not confirmed without device logs. No device test for v0.4 yet. Exact reference layout, persistent shift glow, bottom controls, WPM and true refraction are not implemented. Original procedural gradients, not GlassLayer source.
+
+## 0.5 experimental compositor blur
+Adds deferred, guarded native blur drawable for the confirmed Samsung background ImageView, translucent keys, and opaque charcoal fallback. No screen capture, no typed text access. Does not change IME window flags or layout geometry. The underlying IME window may remain opaque, so actual visible blur is not guaranteed. Original implementation using Android compositor APIs; no GlassLayer code copied. Not a complete iOS replica. Disable module if keyboard fails to display.

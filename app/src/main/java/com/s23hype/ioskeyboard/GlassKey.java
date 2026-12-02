@@ -34,9 +34,9 @@ final class GlassKey extends Drawable {
   float t=Math.max(0,Math.min(1,intensity)),inset=density*(0.2f+0.65f*t);
   rect.set(b.left+inset,b.top+inset,b.right-inset,b.bottom-inset);
   if(rect.isEmpty()){canvas.restoreToCount(layer);return;}
-  float radius=Math.min(rect.width(),rect.height())*.29f;
+  float radius=Math.min(rect.width(),rect.height())*.30f;
   p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);
-  p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,dark?new int[]{0xff555555,0xff4b4b4b,0xff515151}:new int[]{0xfffafafa,0xffe4e6eb,0xffe8e9ed},new float[]{0,.58f,1},Shader.TileMode.CLAMP));
+  p.setShader(new LinearGradient(0,rect.top,0,rect.bottom,dark?new int[]{0x986c6c6c,0x905e5e5e,0x98686868}:new int[]{0xc8ffffff,0xb8dfe2e7,0xc0e8e9ed},new float[]{0,.58f,1},Shader.TileMode.CLAMP));
   canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);
   if(t>0.001f){
    int a=Math.min(255,(int)(255*t));

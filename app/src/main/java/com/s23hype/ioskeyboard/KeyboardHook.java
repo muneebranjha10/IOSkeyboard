@@ -24,6 +24,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
  private boolean reported=false;
  private boolean styling;
  private final LabelDraw labels=new LabelDraw();
+ private final LiveBackdrop backdrop=new LiveBackdrop();
  private Drawable slabOriginal;
  private Drawable slab;
  private WeakReference<View> slabView=new WeakReference<>(null);
@@ -41,10 +42,10 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    });
    XposedHelpers.findAndHookMethod(svc,"onStartInputView",EditorInfo.class,boolean.class,new XC_MethodHook(){
     @Override protected void beforeHookedMethod(MethodHookParam p){
-     try { secure=isSecure((EditorInfo)p.args[0]);labels.setSecure(secure);if(secure) restore(); }catch(Throwable t){ secure=true;labels.setSecure(true);report(t);}
+     try { secure=isSecure((EditorInfo)p.args[0]);labels.setSecure(secure);backdrop.setSecure(secure);if(secure) restore(); }catch(Throwable t){ secure=true;labels.setSecure(true);backdrop.setSecure(true);report(t);}
     }
     @Override protected void afterHookedMethod(MethodHookParam p){
-     try { if(!secure && !p.hasThrowable()) { for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) style(v); } }catch(Throwable t){report(t);}
+     try { if(!secure && !p.hasThrowable()) { backdrop.refresh(); for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) style(v); } }catch(Throwable t){report(t);}
     }
    });
    XposedHelpers.findAndHookMethod(svc,"onFinishInputView",boolean.class,new XC_MethodHook(){
@@ -69,6 +70,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
     }
    });
    labels.install(lp.classLoader);
+   backdrop.install(lp.classLoader);
    XposedBridge.log("iOSKeyboard: recovery visual hooks installed");
   } catch(Throwable t){ report(t); }
  }
