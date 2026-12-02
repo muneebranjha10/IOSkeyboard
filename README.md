@@ -1,13 +1,8 @@
-# iOS 27 Keyboard — experimental 0.3
-Original LSPosed visual layer for Samsung HoneyBoard. No Samsung APK, Apple fonts or GlassLayer code redistributed. No input collection, network, clipboard, or screen capture. Password fields restore native styling.
+# iOS 27 Keyboard — 0.4 recovery beta
+This is a Samsung Keyboard-only LSPosed visual module. v0.4 removes v0.3's synchronous font/size and background-image mutations, returns to the previously displayed v0.2 key drawable path, and attempts thinner main-key labels using paint-only styling. No keyboard layout or window geometry replacement. Password fields retain native visuals. No input collection, text recording or network access.
 
-## Installation
-Install the signed debug APK from Actions, scope to Samsung Keyboard only, and restart the keyboard. If the debug signature changes, uninstall the previous module before installing. Disable in LSPosed to recover stock appearance.
+## Install
+Disable v0.3 in LSPosed and restart to recover Samsung Keyboard. Install v0.4 (uninstall previous module if debug signatures differ), scope only to Samsung Keyboard, then restart. Disable if it causes any issues. Use Samsung Keyboard settings to disable Number keys and Keyboard toolbar and enable predictive text.
 
-## Reference layout
-Turn off Number keys (Samsung Keyboard settings → Layout) and Keyboard toolbar in Samsung Keyboard settings. Keep Predictive text on. These use native settings rather than hiding touch regions or changing stored preferences. Menu labels may vary by version.
-
-## v0.3
-Confirmed against the supplied APK DEX: KeyViewBindingImpl.keyView; KeyLabelViewBindingImpl.keyLabelView and mViewModel; LayoutBaseFrameBindingImpl.layoutBackground; KeyIconViewBindingImpl.keyIconView and currDrawableResId. Adds regular-weight key labels, a charcoal backdrop, tighter drawable insets and blue selected Shift styling. On-device rendering not yet verified.
-
-Limitations: retains native key geometry and controls, no exact iOS bottom row, WPM, true background refraction or open/close motion yet. Effects use original procedural gradients. Not an official Apple product.
+## Limitations
+Root cause of v0.3 visibility issue not confirmed without device logs. No device test for v0.4 yet. Exact reference layout, persistent shift glow, bottom controls, WPM and true refraction are not implemented. Original procedural gradients, not GlassLayer source.

@@ -4,12 +4,6 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.widget.TextView;
-import android.widget.ImageView;
-import android.view.ViewParent;
-import android.util.TypedValue;
-import android.content.res.ColorStateList;
 import android.inputmethodservice.InputMethodService;
 import android.text.InputType;
 import android.view.MotionEvent;
@@ -28,7 +22,8 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
  private WeakReference<View> active=new WeakReference<>(null);
  private boolean secure=true;
  private boolean reported=false;
- private final LayoutStyler layout=new LayoutStyler();
+ private boolean styling;
+ private final LabelDraw labels=new LabelDraw();
  private Drawable slabOriginal;
  private Drawable slab;
  private WeakReference<View> slabView=new WeakReference<>(null);
@@ -39,19 +34,17 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    Class<?> svc=XposedHelpers.findClass("com.samsung.android.honeyboard.service.HoneyBoardService",lp.classLoader);
    Class<?> binding=XposedHelpers.findClass("com.samsung.android.honeyboard.textboard.databinding.KeyViewBindingImpl",lp.classLoader);
    XposedHelpers.findAndHookMethod(svc,"onCreateInputView",new XC_MethodHook(){
-    @Override protected void afterHookedMethod(MethodHookParam p){ if(p.getResult() instanceof View v) setRoot(v); }
+    @Override protected void afterHookedMethod(MethodHookParam p){ try { if(!p.hasThrowable() && p.getResult() instanceof View v) setRoot(v); } catch(Throwable t){report(t);} }
    });
    XposedHelpers.findAndHookMethod(svc,"setInputView",View.class,new XC_MethodHook(){
-    @Override protected void afterHookedMethod(MethodHookParam p){ if(p.args[0] instanceof View v) setRoot(v); }
+    @Override protected void afterHookedMethod(MethodHookParam p){ try { if(!p.hasThrowable() && p.args[0] instanceof View v) setRoot(v); } catch(Throwable t){report(t);} }
    });
    XposedHelpers.findAndHookMethod(svc,"onStartInputView",EditorInfo.class,boolean.class,new XC_MethodHook(){
     @Override protected void beforeHookedMethod(MethodHookParam p){
-     secure=isSecure((EditorInfo)p.args[0]);
-     layout.setSecure(secure);
-     if(secure) restore();
+     try { secure=isSecure((EditorInfo)p.args[0]);labels.setSecure(secure);if(secure) restore(); }catch(Throwable t){ secure=true;labels.setSecure(true);report(t);}
     }
     @Override protected void afterHookedMethod(MethodHookParam p){
-     if(!secure) { applySlab(); layout.reapply(); for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) {style(v);layout.applyShift(v);} }
+     try { if(!secure && !p.hasThrowable()) { for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) style(v); } }catch(Throwable t){report(t);}
     }
    });
    XposedHelpers.findAndHookMethod(svc,"onFinishInputView",boolean.class,new XC_MethodHook(){
@@ -60,9 +53,10 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    XposedHelpers.findAndHookMethod(binding,"executeBindings",new XC_MethodHook(){
     @Override protected void afterHookedMethod(MethodHookParam p){
      try {
+      if(p.hasThrowable() || styling) return;
       Object result=XposedHelpers.getObjectField(p.thisObject,"keyView");
       if(result instanceof View v){
-       if(!secure) {style(v);layout.applyShift(v);}
+       if(!secure) style(v);
        else if(!keys.containsKey(v)) keys.put(v,null);
       }
      } catch(Throwable t){ report(t); }
@@ -74,14 +68,14 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
      try { touch((View)p.thisObject,(MotionEvent)p.args[0]); } catch(Throwable t){ report(t); }
     }
    });
-   layout.install(lp.classLoader);
-   XposedBridge.log("iOSKeyboard: HoneyBoard visual hooks installed");
+   labels.install(lp.classLoader);
+   XposedBridge.log("iOSKeyboard: recovery visual hooks installed");
   } catch(Throwable t){ report(t); }
  }
 
  private void setRoot(View v){
   if(v!=root.get()) {restoreSlab(); root=new WeakReference<>(v);}
-  if(!secure) applySlab();
+  // Recovery: keep original window and panel backgrounds; do not modify input view geometry.
  }
  private void applySlab(){
   View v=root.get(); if(v==null || v.getBackground()==slab && slab!=null) return;
@@ -111,15 +105,19 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
  }
 
  private void style(View v){
+  if(styling)return;
+  styling=true;
+  try {
   Drawable d=v.getBackground();
   if(d instanceof GlassKey) return;
   if(d==null){keys.put(v,null); return;}
   GlassKey g=new GlassKey(v,d);
   int l=v.getPaddingLeft(),t=v.getPaddingTop(),r=v.getPaddingRight(),b=v.getPaddingBottom();
   v.setBackground(g); v.setPadding(l,t,r,b); keys.put(v,g);
+  }finally{styling=false;}
  }
  private void restore(){
-  clearPress(); restoreSlab(); layout.restore();
+  clearPress(); restoreSlab();
   for(View v:new ArrayList<>(keys.keySet())){
    if(v==null) continue;
    if(v.getBackground() instanceof GlassKey g){

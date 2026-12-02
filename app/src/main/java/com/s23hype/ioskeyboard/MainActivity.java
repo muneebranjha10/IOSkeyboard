@@ -14,7 +14,7 @@ public final class MainActivity extends Activity {
   layout.setOrientation(1); layout.setGravity(Gravity.CENTER); layout.setBackgroundColor(Color.BLACK);
   int pad=(int)(24*getResources().getDisplayMetrics().density); layout.setPadding(pad,pad,pad,pad);
   TextView title=new TextView(this); title.setText("iOS 27 Keyboard"); title.setTextSize(30); title.setTextColor(Color.WHITE); layout.addView(title);
-  TextView info=new TextView(this); info.setText("Experimental 0.3\nEnable in LSPosed • Samsung Keyboard only\nRestart keyboard or reboot to apply.\n\nFor the reference layout: turn off Number keys and Keyboard toolbar in Samsung Keyboard settings. Keep Predictive text enabled."); info.setTextColor(0xffaaaaaa); info.setGravity(Gravity.CENTER); info.setPadding(0,pad,0,pad); layout.addView(info);
+  TextView info=new TextView(this); info.setText("Recovery beta 0.4\nEnable in LSPosed • Samsung Keyboard only\nRestart keyboard or reboot to apply.\n\nFor the reference layout: turn off Number keys and Keyboard toolbar in Samsung Keyboard settings. Keep Predictive text enabled."); info.setTextColor(0xffaaaaaa); info.setGravity(Gravity.CENTER); info.setPadding(0,pad,0,pad); layout.addView(info);
   Button channel=new Button(this); channel.setText("s23_hype"); channel.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://t.me/s23_hype")));}catch(Exception ignored){}}); layout.addView(channel);
   setContentView(layout);
  }
