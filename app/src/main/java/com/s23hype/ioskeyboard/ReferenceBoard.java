@@ -26,8 +26,10 @@ final class ReferenceBoard extends ViewGroup {
  private ValueAnimator glow;
  private Key shift,space,enter,mic;
  private boolean lastSymbols,lastGerman,first=true;
- private final boolean dark;
- ReferenceBoard(ReferenceIme ime){super(ime);this.ime=ime;dark=(getResources().getConfiguration().uiMode&0x30)==0x20;setWillNotDraw(false);setClipChildren(false);setClipToPadding(false);setBackgroundColor(Color.TRANSPARENT);globeArt=ime.getDrawable(R.drawable.keyos_globe).mutate();micArt=ime.getDrawable(R.drawable.keyos_mic).mutate();rebuild();}
+ private boolean dark;
+ private boolean useOptics=true,useAnimations=true,useHaptics=true;
+ private void readAppearance(){android.content.SharedPreferences p=ime.getSharedPreferences("keyboard_ui",Context.MODE_PRIVATE);String theme=p.getString("theme","system");dark="dark".equals(theme)||("system".equals(theme)&&(getResources().getConfiguration().uiMode&0x30)==0x20);useOptics=p.getBoolean("optics",true);useAnimations=p.getBoolean("animations",true);useHaptics=p.getBoolean("haptics",true);}
+ ReferenceBoard(ReferenceIme ime){super(ime);this.ime=ime;readAppearance();setWillNotDraw(false);setClipChildren(false);setClipToPadding(false);setBackgroundColor(Color.TRANSPARENT);globeArt=ime.getDrawable(R.drawable.keyos_globe).mutate();micArt=ime.getDrawable(R.drawable.keyos_mic).mutate();rebuild();}
  private class Key extends View {
   String code,label;final float x,y,w,h;final int style;
   float press=0;ValueAnimator anim;
@@ -35,8 +37,8 @@ final class ReferenceBoard extends ViewGroup {
   private boolean repeat=false;
   private final Runnable repeater=new Runnable(){public void run(){if(repeat&&isPressed()&&isAttachedToWindow()){ime.key("delete");postDelayed(this,65);}else repeat=false;}};
   String accessible(){return switch(code){case "shift"->"Shift";case "delete"->"Delete";case "space"->"Space";case "symbols"->"Switch letters and symbols";case "enter"->"Enter";case "globe"->"Switch English and German. Hold for keyboard picker";case "mic"->"On-device voice input";case "grid"->"Switch letters and symbols";case "hand"->"Toggle compact keyboard height";default->label;};}
-  @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN){animatePress(1);illuminate(getLeft()+getWidth()/2f,getTop()+getHeight()/2f);performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);}else if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL){repeat=false;removeCallbacks(repeater);animatePress(0);fade();}return super.onTouchEvent(e);}
-  void animatePress(float end){if(anim!=null)anim.cancel();anim=ValueAnimator.ofFloat(press,end);anim.setDuration(end>0?75:190);anim.setInterpolator(end>0?new DecelerateInterpolator(1.7f):new android.view.animation.OvershootInterpolator(.85f));anim.addUpdateListener(a->{press=(float)a.getAnimatedValue();invalidate();});anim.start();}
+  @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN){animatePress(1);illuminate(getLeft()+getWidth()/2f,getTop()+getHeight()/2f);if(useHaptics)performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);}else if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL){repeat=false;removeCallbacks(repeater);animatePress(0);fade();}return super.onTouchEvent(e);}
+  void animatePress(float end){if(anim!=null)anim.cancel();if(!useAnimations){press=0;invalidate();return;}anim=ValueAnimator.ofFloat(press,end);anim.setDuration(end>0?75:190);anim.setInterpolator(end>0?new DecelerateInterpolator(1.7f):new android.view.animation.OvershootInterpolator(.85f));anim.addUpdateListener(a->{press=(float)a.getAnimatedValue();invalidate();});anim.start();}
   @Override protected void onDraw(Canvas c){drawKey(c,this);}
   @Override protected void onDetachedFromWindow(){repeat=false;removeCallbacks(repeater);if(anim!=null)anim.cancel();super.onDetachedFromWindow();}
  }
@@ -63,6 +65,7 @@ final class ReferenceBoard extends ViewGroup {
   requestLayout();
  }
  void refresh(){
+  readAppearance();
   if(first||lastSymbols!=ime.isSymbols()||lastGerman!=ime.isGerman())rebuild();
   for(Key k:keys){
    if(k.style==0&&k.code.length()==1&&!lastSymbols){k.label=ime.isUpper()?k.code.toUpperCase(Locale.ROOT):k.code.toLowerCase(Locale.ROOT);k.code=k.label;k.setContentDescription(k.label);}
@@ -104,8 +107,8 @@ final class ReferenceBoard extends ViewGroup {
   out.lineTo(rr,b-a);out.cubicTo(rr,b-a+k,rr-a+k,b,rr-a,b);out.lineTo(l+a,b);
   out.cubicTo(l+a-k,b,l,b-a+k,l,b-a);out.lineTo(l,t+a);out.cubicTo(l,t+a-k,l+a-k,t,l+a,t);out.close();
  }
- private void illuminate(float x,float y){if(glow!=null)glow.cancel();lightX=x;lightY=y;light=1;invalidateAll();}
- private void fade(){if(glow!=null)glow.cancel();glow=ValueAnimator.ofFloat(light,0);glow.setDuration(240);glow.addUpdateListener(a->{light=(float)a.getAnimatedValue();invalidateAll();});glow.start();}
+ private void illuminate(float x,float y){if(!useAnimations)return;if(glow!=null)glow.cancel();lightX=x;lightY=y;light=1;invalidateAll();}
+ private void fade(){if(!useAnimations){light=0;invalidateAll();return;}if(glow!=null)glow.cancel();glow=ValueAnimator.ofFloat(light,0);glow.setDuration(240);glow.addUpdateListener(a->{light=(float)a.getAnimatedValue();invalidateAll();});glow.start();}
  private void invalidateAll(){invalidate();for(Key k:keys)k.invalidate();}
  private void drawKey(Canvas c,Key k){
   float w=k.getWidth(),h=k.getHeight();if(w<=0||h<=0)return;float scale=Math.min(u,sy);
@@ -114,7 +117,7 @@ final class ReferenceBoard extends ViewGroup {
    float radius=Math.min(w,h)*.31f;smoothRect(surface,rect,radius);boolean blue=k==shift&&ime.isUpper()&&!ime.isSymbols();
    p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);
    p.setShader(new LinearGradient(0,0,0,h,blue?new int[]{0xff079eff,0xff078bfa,0xff087ee8}:dark?new int[]{0xff555555,0xff4a4a4a,0xff505050}:new int[]{0xfff9f9f9,0xffe5e7eb,0xffedf0f4},new float[]{0,.53f,1},Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);
-   if(!blue && c.isHardwareAccelerated() && optics.prepare(w,h,radius,dark,k.press)){
+   if(useOptics && !blue && c.isHardwareAccelerated() && optics.prepare(w,h,radius,dark,k.press)){
     p.setShader(optics.shader());c.drawPath(surface,p);p.setShader(null);
    }
    if(!blue&&ime.isUpper()&&!ime.isSymbols()&&shift!=null){float dx=shift.getLeft()+shift.getWidth()/2f-k.getLeft(),dy=shift.getTop()+shift.getHeight()/2f-k.getTop();p.setShader(new RadialGradient(dx,dy,Math.max(1,185*scale),new int[]{0xb0009fff,0x65008fff,0x00008fff},new float[]{0,.70f,1},Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);}

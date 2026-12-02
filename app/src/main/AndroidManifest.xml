@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
- <application android:icon="@drawable/ic_keyboard" android:label="iOS 27 Keyboard" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+ <application android:icon="@drawable/ic_keyboard" android:label="S23 Hype Keyboard" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
   <meta-data android:name="xposedmodule" android:value="true"/>
   <meta-data android:name="xposeddescription" android:value="Experimental glass keyboard visual layer"/>
   <meta-data android:name="xposedminversion" android:value="82"/>
@@ -9,7 +9,7 @@
   <activity android:name=".MainActivity" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
-  <service android:name=".ReferenceIme" android:label="iOS 27 Keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
+  <service android:name=".ReferenceIme" android:label="S23 Hype Keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
    <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
    <meta-data android:name="android.view.im" android:resource="@xml/input_method"/>
   </service>
