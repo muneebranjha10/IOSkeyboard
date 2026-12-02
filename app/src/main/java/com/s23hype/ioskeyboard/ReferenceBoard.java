@@ -19,13 +19,15 @@ final class ReferenceBoard extends ViewGroup {
  private float panelTop=0,panelHeight=1;
  private boolean compact=false;
  private final Typeface type=Typeface.create("sans-serif",Typeface.NORMAL);
+ private android.graphics.drawable.Drawable globeArt,micArt;
+ private final OpticalSurface optics=new OpticalSurface();
  private final ArrayList<Key> keys=new ArrayList<>();
  private float u=1,sy=1,lightX=-1000,lightY=-1000,light=0;
  private ValueAnimator glow;
  private Key shift,space,enter,mic;
  private boolean lastSymbols,lastGerman,first=true;
  private final boolean dark;
- ReferenceBoard(ReferenceIme ime){super(ime);this.ime=ime;dark=(getResources().getConfiguration().uiMode&0x30)==0x20;setWillNotDraw(false);setClipChildren(false);setClipToPadding(false);setBackgroundColor(Color.TRANSPARENT);rebuild();}
+ ReferenceBoard(ReferenceIme ime){super(ime);this.ime=ime;dark=(getResources().getConfiguration().uiMode&0x30)==0x20;setWillNotDraw(false);setClipChildren(false);setClipToPadding(false);setBackgroundColor(Color.TRANSPARENT);globeArt=ime.getDrawable(R.drawable.keyos_globe).mutate();micArt=ime.getDrawable(R.drawable.keyos_mic).mutate();rebuild();}
  private class Key extends View {
   String code,label;final float x,y,w,h;final int style;
   float press=0;ValueAnimator anim;
@@ -34,7 +36,7 @@ final class ReferenceBoard extends ViewGroup {
   private final Runnable repeater=new Runnable(){public void run(){if(repeat&&isPressed()&&isAttachedToWindow()){ime.key("delete");postDelayed(this,65);}else repeat=false;}};
   String accessible(){return switch(code){case "shift"->"Shift";case "delete"->"Delete";case "space"->"Space";case "symbols"->"Switch letters and symbols";case "enter"->"Enter";case "globe"->"Switch English and German. Hold for keyboard picker";case "mic"->"On-device voice input";case "grid"->"Switch letters and symbols";case "hand"->"Toggle compact keyboard height";default->label;};}
   @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN){animatePress(1);illuminate(getLeft()+getWidth()/2f,getTop()+getHeight()/2f);performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);}else if(e.getActionMasked()==MotionEvent.ACTION_UP||e.getActionMasked()==MotionEvent.ACTION_CANCEL){repeat=false;removeCallbacks(repeater);animatePress(0);fade();}return super.onTouchEvent(e);}
-  void animatePress(float end){if(anim!=null)anim.cancel();anim=ValueAnimator.ofFloat(press,end);anim.setDuration(end>0?90:210);anim.setInterpolator(new DecelerateInterpolator(1.7f));anim.addUpdateListener(a->{press=(float)a.getAnimatedValue();invalidate();});anim.start();}
+  void animatePress(float end){if(anim!=null)anim.cancel();anim=ValueAnimator.ofFloat(press,end);anim.setDuration(end>0?75:190);anim.setInterpolator(end>0?new DecelerateInterpolator(1.7f):new android.view.animation.OvershootInterpolator(.85f));anim.addUpdateListener(a->{press=(float)a.getAnimatedValue();invalidate();});anim.start();}
   @Override protected void onDraw(Canvas c){drawKey(c,this);}
   @Override protected void onDetachedFromWindow(){repeat=false;removeCallbacks(repeater);if(anim!=null)anim.cancel();super.onDetachedFromWindow();}
  }
@@ -107,18 +109,21 @@ final class ReferenceBoard extends ViewGroup {
  private void invalidateAll(){invalidate();for(Key k:keys)k.invalidate();}
  private void drawKey(Canvas c,Key k){
   float w=k.getWidth(),h=k.getHeight();if(w<=0||h<=0)return;float scale=Math.min(u,sy);
-  float inset=k.press*2.5f*scale;rect.set(inset+.5f,inset+.5f,w-inset-.5f,h-inset-.5f);
+  float inset=Math.max(-1,Math.min(1,k.press))*3.8f*scale;rect.set(inset+.5f,inset+.5f,w-inset-.5f,h-inset-.5f);
   if(k.style<=1){
    float radius=Math.min(w,h)*.31f;smoothRect(surface,rect,radius);boolean blue=k==shift&&ime.isUpper()&&!ime.isSymbols();
    p.setStyle(Paint.Style.FILL);p.setColor(Color.WHITE);
    p.setShader(new LinearGradient(0,0,0,h,blue?new int[]{0xff079eff,0xff078bfa,0xff087ee8}:dark?new int[]{0xff555555,0xff4a4a4a,0xff505050}:new int[]{0xfff9f9f9,0xffe5e7eb,0xffedf0f4},new float[]{0,.53f,1},Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);
-   if(!blue&&ime.isUpper()&&!ime.isSymbols()&&shift!=null){float dx=shift.getLeft()+shift.getWidth()/2f-k.getLeft(),dy=shift.getTop()+shift.getHeight()/2f-k.getTop();p.setShader(new RadialGradient(dx,dy,Math.max(1,122*scale),new int[]{0xb0009fff,0x65008fff,0x00008fff},new float[]{0,.70f,1},Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);}
-   if(light>.001f){float dx=lightX-k.getLeft(),dy=lightY-k.getTop();float reach=155*scale;int a=(int)(light*(k.press>0?180:90));p.setShader(new RadialGradient(dx,dy,Math.max(1,reach),new int[]{Color.argb(a,0,151,255),Color.argb(a/3,0,136,255),0x000088ff},null,Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);}
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,1.8f*scale));p.setShader(new LinearGradient(0,0,0,h,blue?0xff40b9ff:0x58ffffff,0x55ffffff,Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
+   if(!blue && c.isHardwareAccelerated() && optics.prepare(w,h,radius,dark,k.press)){
+    p.setShader(optics.shader());c.drawPath(surface,p);p.setShader(null);
+   }
+   if(!blue&&ime.isUpper()&&!ime.isSymbols()&&shift!=null){float dx=shift.getLeft()+shift.getWidth()/2f-k.getLeft(),dy=shift.getTop()+shift.getHeight()/2f-k.getTop();p.setShader(new RadialGradient(dx,dy,Math.max(1,185*scale),new int[]{0xb0009fff,0x65008fff,0x00008fff},new float[]{0,.70f,1},Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);}
+   if(light>.001f){float dx=lightX-k.getLeft(),dy=lightY-k.getTop();float reach=190*scale;int a=(int)(light*(k.press>0?180:90));p.setShader(new RadialGradient(dx,dy,Math.max(1,reach),new int[]{Color.argb(a,0,151,255),Color.argb(a/3,0,136,255),0x000088ff},null,Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);}
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(.7f,1.45f*scale));p.setShader(new LinearGradient(0,0,0,h,blue?0xff40b9ff:0x45ffffff,0x35ffffff,Shader.TileMode.CLAMP));c.drawPath(surface,p);p.setShader(null);p.setStyle(Paint.Style.FILL);
   }
   p.setColor((k==shift&&ime.isUpper())||dark?0xfffafafa:0xff202124);
   if(k.style==1||k.style==2){icon(c,k,w,h,scale);return;}
-  p.setTypeface(type);p.setTextScaleX(1.045f);p.setTextAlign(Paint.Align.CENTER);p.setTextSize((k.style==3?43:k==space?46:k.code.length()==1?64:46)*Math.min(u,sy*1.12f));Paint.FontMetrics fm=p.getFontMetrics();c.drawText(k.label,w/2,h/2-(fm.ascent+fm.descent)/2,p);p.setTextScaleX(1f);
+  p.setTypeface(type);p.setTextScaleX(1.015f);p.setTextAlign(Paint.Align.CENTER);p.setTextSize((k.style==3?43:k==space?46:k.code.length()==1?64:46)*Math.min(u,sy*1.12f));Paint.FontMetrics fm=p.getFontMetrics();c.drawText(k.label,w/2,h/2-(fm.ascent+fm.descent)/2,p);p.setTextScaleX(1f);
  }
  private void icon(Canvas c,Key k,float w,float h,float s){
   c.save();c.translate(w/2,h/2);c.scale(s,s);p.setStrokeWidth(5);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);path.reset();
@@ -128,8 +133,8 @@ final class ReferenceBoard extends ViewGroup {
    case "enter":if("search".equals(ime.enterLabel())){c.drawCircle(-5,-6,19,p);c.drawLine(9,8,25,24,p);}else if("done".equals(ime.enterLabel())){c.drawLine(-23,0,-6,16,p);c.drawLine(-6,16,24,-19,p);}else{path.moveTo(25,-24);path.lineTo(25,1);path.quadTo(25,10,14,10);path.lineTo(-25,10);c.drawPath(path,p);c.drawLine(-25,10,-8,-6,p);c.drawLine(-25,10,-8,26,p);}break;
    case "grid":p.setStrokeWidth(4);for(int i=0;i<2;i++)for(int j=0;j<2;j++){float x=-24+i*28,y=-24+j*28;c.drawRoundRect(x,y,x+20,y+20,3,3,p);}break;
    case "hand":p.setStrokeWidth(4);path.moveTo(-20,1);path.lineTo(-20,-20);path.quadTo(-15,-29,-10,-20);path.lineTo(-10,-5);path.lineTo(-10,-32);path.quadTo(-5,-39,0,-32);path.lineTo(0,-5);path.lineTo(0,-34);path.quadTo(6,-41,10,-33);path.lineTo(10,-5);path.lineTo(10,-25);path.quadTo(16,-32,20,-24);path.lineTo(20,1);path.lineTo(25,-5);path.quadTo(34,-8,31,2);path.lineTo(19,23);path.quadTo(0,40,-17,23);path.close();p.setStyle(Paint.Style.FILL);c.drawPath(path,p);break;
-   case "globe":c.drawCircle(0,0,36,p);c.drawOval(-17,-36,17,36,p);c.drawLine(0,-35,0,35,p);c.drawLine(-35,0,35,0,p);path.moveTo(-29,-20);path.quadTo(0,-4,29,-20);path.moveTo(-29,20);path.quadTo(0,4,29,20);c.drawPath(path,p);break;
-   case "mic":if(ime.isListening())p.setColor(0xff0a9aff);c.drawRoundRect(-13,-37,13,9,13,13,p);path.moveTo(-25,-5);path.lineTo(-25,3);path.cubicTo(-25,37,25,37,25,3);path.lineTo(25,-5);c.drawPath(path,p);c.drawLine(0,27,0,43,p);c.drawLine(-15,43,15,43,p);break;
+   case "globe":globeArt.setTint(p.getColor());globeArt.setBounds(-39,-39,39,39);globeArt.draw(c);break;
+   case "mic":micArt.setTint(ime.isListening()?0xff0a9aff:p.getColor());micArt.setBounds(-27,-41,27,41);micArt.draw(c);break;
   }
   p.setStyle(Paint.Style.FILL);c.restore();
  }

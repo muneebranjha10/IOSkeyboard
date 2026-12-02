@@ -7,3 +7,6 @@ Reference mode uses original Canvas drawing with normalized screenshot proportio
 
 ## 0.7
 Adaptive keyboard sizing with a 70–110% height preference (default 90%), portrait and landscape screen-height caps, compact toggle, smoother corner curves, refined icons and a persistent blue shift reflection. The system navigation bar remains controlled by Android. The grid switches symbols; the hand toggles compact height. Reference mode remains procedural shading without live refraction. On-device rendering remains unverified.
+
+## 0.8
+Globe and microphone vector contours adapted from KeyOS iOS by Feng-Dev, with permission reported by the project owner. No KeyOS binaries, fonts, dictionaries or Apple emoji redistributed. Original AGSL optical highlights on Android 13+ with procedural fallback; not genuine live backdrop refraction. Refined shift spill and spring release. Runtime shader and device appearance not verified.
