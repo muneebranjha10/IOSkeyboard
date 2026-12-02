@@ -4,6 +4,12 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.widget.TextView;
+import android.widget.ImageView;
+import android.view.ViewParent;
+import android.util.TypedValue;
+import android.content.res.ColorStateList;
 import android.inputmethodservice.InputMethodService;
 import android.text.InputType;
 import android.view.MotionEvent;
@@ -22,6 +28,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
  private WeakReference<View> active=new WeakReference<>(null);
  private boolean secure=true;
  private boolean reported=false;
+ private final LayoutStyler layout=new LayoutStyler();
  private Drawable slabOriginal;
  private Drawable slab;
  private WeakReference<View> slabView=new WeakReference<>(null);
@@ -40,10 +47,11 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
    XposedHelpers.findAndHookMethod(svc,"onStartInputView",EditorInfo.class,boolean.class,new XC_MethodHook(){
     @Override protected void beforeHookedMethod(MethodHookParam p){
      secure=isSecure((EditorInfo)p.args[0]);
+     layout.setSecure(secure);
      if(secure) restore();
     }
     @Override protected void afterHookedMethod(MethodHookParam p){
-     if(!secure) { applySlab(); for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) style(v); }
+     if(!secure) { applySlab(); layout.reapply(); for(View v:new ArrayList<>(keys.keySet())) if(v!=null && v.isAttachedToWindow()) {style(v);layout.applyShift(v);} }
     }
    });
    XposedHelpers.findAndHookMethod(svc,"onFinishInputView",boolean.class,new XC_MethodHook(){
@@ -54,7 +62,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
      try {
       Object result=XposedHelpers.getObjectField(p.thisObject,"keyView");
       if(result instanceof View v){
-       if(!secure) style(v);
+       if(!secure) {style(v);layout.applyShift(v);}
        else if(!keys.containsKey(v)) keys.put(v,null);
       }
      } catch(Throwable t){ report(t); }
@@ -66,6 +74,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
      try { touch((View)p.thisObject,(MotionEvent)p.args[0]); } catch(Throwable t){ report(t); }
     }
    });
+   layout.install(lp.classLoader);
    XposedBridge.log("iOSKeyboard: HoneyBoard visual hooks installed");
   } catch(Throwable t){ report(t); }
  }
@@ -110,7 +119,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
   v.setBackground(g); v.setPadding(l,t,r,b); keys.put(v,g);
  }
  private void restore(){
-  clearPress(); restoreSlab();
+  clearPress(); restoreSlab(); layout.restore();
   for(View v:new ArrayList<>(keys.keySet())){
    if(v==null) continue;
    if(v.getBackground() instanceof GlassKey g){
@@ -122,7 +131,7 @@ public final class KeyboardHook implements IXposedHookLoadPackage {
  }
  private void touch(View base,MotionEvent event){
   int action=event.getActionMasked();
-  if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL){clearPress();return;}
+  if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL || action==MotionEvent.ACTION_POINTER_UP){clearPress();return;}
   if(action!=MotionEvent.ACTION_DOWN && action!=MotionEvent.ACTION_MOVE) return;
   int[] xy=new int[2]; base.getLocationInWindow(xy);
   float x=xy[0]+event.getX(), y=xy[1]+event.getY();

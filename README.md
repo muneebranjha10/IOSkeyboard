@@ -1,8 +1,13 @@
-# iOS 27 Keyboard — experimental
-LSPosed module for Samsung HoneyBoard. Initial visual prototype: rounded glass-like keys, animated blue highlights, native typing preserved. No typed text, network access, clipboard or screen capture. Not an official Apple product.
+# iOS 27 Keyboard — experimental 0.3
+Original LSPosed visual layer for Samsung HoneyBoard. No Samsung APK, Apple fonts or GlassLayer code redistributed. No input collection, network, clipboard, or screen capture. Password fields restore native styling.
 
-## Build
-GitHub Actions → Android APK → artifact. Debug signing only. Install APK, enable only Samsung Keyboard in LSPosed, then restart the keyboard or reboot. Disable the module in LSPosed to recover stock appearance.
+## Installation
+Install the signed debug APK from Actions, scope to Samsung Keyboard only, and restart the keyboard. If the debug signature changes, uninstall the previous module before installing. Disable in LSPosed to recover stock appearance.
 
-## Limitations
-Hook signatures confirmed in the supplied Samsung APK; actual device rendering is untested. This prototype does not implement true background refraction, layout replacement, WPM, font replacement, or keyboard open/close motion. It uses original procedural shading, not copied GlassLayer code. Password fields retain stock visuals. No Samsung APK is distributed.
+## Reference layout
+Turn off Number keys (Samsung Keyboard settings → Layout) and Keyboard toolbar in Samsung Keyboard settings. Keep Predictive text on. These use native settings rather than hiding touch regions or changing stored preferences. Menu labels may vary by version.
+
+## v0.3
+Confirmed against the supplied APK DEX: KeyViewBindingImpl.keyView; KeyLabelViewBindingImpl.keyLabelView and mViewModel; LayoutBaseFrameBindingImpl.layoutBackground; KeyIconViewBindingImpl.keyIconView and currDrawableResId. Adds regular-weight key labels, a charcoal backdrop, tighter drawable insets and blue selected Shift styling. On-device rendering not yet verified.
+
+Limitations: retains native key geometry and controls, no exact iOS bottom row, WPM, true background refraction or open/close motion yet. Effects use original procedural gradients. Not an official Apple product.
