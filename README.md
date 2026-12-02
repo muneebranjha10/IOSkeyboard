@@ -4,3 +4,6 @@ Two independent modes in one APK:
 - Samsung visual module: unchanged 0.5 experimental hooks; not necessary for the new keyboard.
 
 Reference mode uses original Canvas drawing with normalized screenshot proportions, compact four rows, rounded charcoal panel, blue shift, animated touch glow, English/German QWERTY/QWERTZ, symbols, delete, space, editor actions, local aggregate WPM, and globe (hold for system picker). Three fixed quick-insert suggestions, not a predictive engine. No typed-text logs, network permission, or clipboard capture. Optional on-device speech only where supported and explicitly granted microphone permission; disabled in private fields. No live background blur/refraction yet in reference mode. No Samsung autocorrect/swipe engine in this mode. German umlauts, more languages, emoji, gesture typing and accessibility testing remain unfinished. Not an official Apple product. Device behavior unverified.
+
+## 0.7
+Adaptive keyboard sizing with a 70–110% height preference (default 90%), portrait and landscape screen-height caps, compact toggle, smoother corner curves, refined icons and a persistent blue shift reflection. The system navigation bar remains controlled by Android. The grid switches symbols; the hand toggles compact height. Reference mode remains procedural shading without live refraction. On-device rendering remains unverified.

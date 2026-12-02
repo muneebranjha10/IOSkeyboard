@@ -28,10 +28,10 @@ public final class ReferenceIme extends InputMethodService {
  private final ArrayDeque<Long> strokes=new ArrayDeque<>();
  private SpeechRecognizer speech;
  private boolean listening;
- @Override public View onCreateInputView(){board=new ReferenceBoard(this);refresh();return board;}
+ @Override public View onCreateInputView(){board=new ReferenceBoard(this);board.setLayoutParams(new android.widget.FrameLayout.LayoutParams(-1,-2));refresh();return board;}
  @Override public boolean onEvaluateFullscreenMode(){return false;}
  @Override public void onStartInput(EditorInfo e,boolean restarting){super.onStartInput(e,restarting);generation++;stopSpeech();editor=e;secure=isSecure(e);strokes.clear();caps=false;lastShift=0;symbols=e!=null&&((e.inputType&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_NUMBER||(e.inputType&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_PHONE||(e.inputType&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_DATETIME);updateCaps();refresh();}
- @Override public void onStartInputView(EditorInfo e,boolean restarting){super.onStartInputView(e,restarting);editor=e;secure=isSecure(e);refresh();}
+ @Override public void onStartInputView(EditorInfo e,boolean restarting){super.onStartInputView(e,restarting);editor=e;secure=isSecure(e);if(board!=null)board.requestLayout();refresh();}
  @Override public void onFinishInputView(boolean finishingInput){generation++;secure=true;strokes.clear();stopSpeech();if(board!=null)board.cancelAnimations();super.onFinishInputView(finishingInput);}
  @Override public void onFinishInput(){generation++;secure=true;strokes.clear();stopSpeech();editor=null;super.onFinishInput();}
  @Override public void onDestroy(){stopSpeech();super.onDestroy();}
