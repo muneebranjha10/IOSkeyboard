@@ -37,7 +37,7 @@ final class ReferenceBoard extends ViewGroup {
  private Key add(String code,String label,float x,float y,float w,float h,int style){Key k=new Key(code,label,x,y,w,h,style);keys.add(k);addView(k,new LayoutParams(0,0));return k;}
  private void rebuild(){
   removeAllViews();keys.clear();lastSymbols=ime.isSymbols();lastGerman=ime.isGerman();first=false;
-  String[] rows=lastSymbols?new String[]{"1234567890","@#$%&-+()","*\u0022':;!?"}:new String[]{lastGerman?"QWERTZUIOP":"QWERTYUIOP","ASDFGHJKL",lastGerman?"YXCVBNM":"ZXCVBNM"};
+  String[] rows=lastSymbols?new String[]{"1234567890","@#$%&-+()","*\"':;!?"}:new String[]{lastGerman?"QWERTZUIOP":"QWERTYUIOP","ASDFGHJKL",lastGerman?"YXCVBNM":"ZXCVBNM"};
   for(int row=0;row<3;row++){
    String text=rows[row];float start=row==0?29:row==1?90:211;
    for(int i=0;i<text.length();i++){String s=text.substring(i,i+1);add(s,s,start+123*i,185+145*row,114,133,0);}
